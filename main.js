@@ -2,7 +2,8 @@
 "use strict";
 const S=globalThis.ShowTime;
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const KEY="showtime_moscow_demo_01", view=$("#view"), home=$("#home"), pop=$("#dialog");
+const served=document.documentElement.hasAttribute("data-server");
+const KEY=served?"showtime_local_v2":"showtime_moscow_demo_01", view=$("#view"), home=$("#home"), pop=$("#dialog");
 const source="https://t.me/mafshow/8919";
 const esc=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const ico=name=>`<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
@@ -66,16 +67,16 @@ function dialog(title,content){
 function closeDialog(){if(pop.open)pop.close()}
 pop.addEventListener("close",()=>{if(focusReturn?.isConnected)focusReturn.focus({preventScroll:true});focusReturn=null});
 pop.addEventListener("click",ev=>{if(ev.target!==pop)return;const r=pop.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)pop.close()});
-function errorBox(e){dialog("Не удалось продолжить",`<p>${esc(e.message||"Проверьте данные и повторите попытку.")}</p>${act(btn("close","Понятно"))}`)}
+function errorBox(e){dialog("Ошибка",`<p>${esc(e.message||"Проверьте данные и повторите попытку.")}</p>${act(btn("close","Понятно"))}`)}
 const st=e=>S.status(e,night(e));
-const nowCount=e=>S.countText(S.counts(night(e)));
+const nowCount=e=>S.countText(roster(e).length);
 function bookLink(e,label="Записаться",cl="btn"){
   const p=own(night(e));
   if(p)return link("visit/"+p.id,"Мой визит",cl);
   if(st(e)!=="open")return link("evening/"+e.date,S.labels[st(e)],"outline");
   return link("experience/"+e.date,label,cl);
 }
-const help=()=>`<div class="helper"><h3>Как попасть в клуб</h3><p>${S.CLUB} · ${S.AREA}<br>Москва, ${S.ADDRESS}</p>
+const help=()=>`<div class="helper"><h3>Как добраться</h3><p>${S.CLUB} · ${S.AREA}<br>Москва, ${S.ADDRESS}</p>
   <div class="map-note" aria-label="Ориентиры, не карта проезда">
    <div><i>М</i><b>Профсоюзная</b></div><div><i>${ico("pin")}</i><b>Нахимовский пр-т, 35к2</b></div><small>Ориентиры · схема условная</small>
   </div>
@@ -85,28 +86,16 @@ const help=()=>`<div class="helper"><h3>Как попасть в клуб</h3><p
 const terms=`Первую игру можно начать до оплаты. Перед второй игрой нужна подтверждённая оплата.`;
 function info(e,showAction=false){
   return `${eye("Игровой вечер · Демо")}<h2>${S.short(e.date)}</h2><p>${S.weekday(e.date)} · ${e.start}–${e.end}<br><span class="small">До ${e.end} следующего дня · МСК</span></p>
-  <hr><div class="info-row">${ico("people")}<span>В списке: ${nowCount(e)}</span></div>
+  <hr><div class="info-row">${ico("people")}<span>В списке: <span data-count="${e.date}">${nowCount(e)}</span></span></div>
   <div class="info-row">${ico("pin")}<span>${S.CLUB} · ${S.AREA}<br>Москва, ${S.ADDRESS}</span></div>
   <div class="cost">${S.money(e.price)} <small>за вечер</small></div>
   <p class="small">${terms}</p>${showAction?act(bookLink(e)):""}`;
-}
-function feature(e){
-  const n=night(e);
-  return `<div class="wrap feature-line">
-    <div class="fact">${eye("Ближайшая игра")}<strong>${S.short(e.date)}<span class="mobile-time">${e.start}</span></strong>
-      <span class="muted">${S.weekday(e.date)} · ${e.start}–${e.end}</span></div>
-    <div class="fact listeners">${eye("Записались · Демо")}<strong>${ico("people")}<span class="mobile-only">Записались: </span>${S.countText(S.counts(n))}</strong><span class="muted">На весь вечер</span></div>
-    <div class="fact address">${eye("Адрес")}<strong>${ico("pin")}${ext(S.MAP,S.ADDRESS,"inline-address")}</strong><span class="muted">${S.CLUB} · ${S.AREA}</span></div>
-    <div class="fact price">${eye("За вечер")}<strong>${S.money(e.price)}<span class="mobile-only"> за вечер</span></strong><span class="muted">С участника</span></div>
-    ${bookLink(e)}
-    <div class="mobile-only first-mobile">${link("first","Как проходит первый вечер")}</div>
-  </div>`;
 }
 function row(e){
   return `<div class="event-row">
     <div><h3>${link("evening/"+e.date,S.short(e.date),"")}</h3><span class="small">${S.weekday(e.date)} · ${e.start}</span></div>
     <div><strong>${e.type}</strong><span class="small">${S.CLUB} · ${S.AREA}</span></div>
-    <div>${nowCount(e)}<span class="small">До ${e.end} ${S.short(S.shift(e.date,1))}</span></div>
+    <div><button type="button" class="roster-link" data-do="names" data-key="${e.date}" aria-haspopup="dialog"><span data-count="${e.date}">${nowCount(e)}</span></button><span class="small">До ${e.end} ${S.short(S.shift(e.date,1))}</span></div>
     <div class="amount">${S.money(e.price)}</div>
     ${bookLink(e,"Выбрать","outline")}
   </div>`;
@@ -115,14 +104,14 @@ function fillHome(){
   const games=S.nextGames();
   games.forEach(e=>night(e));save();
   const nearest=games.find(e=>st(e)==="open")||games[0];
-  $("#featured").innerHTML=feature(nearest);
+  drawFeature(nearest);
   $("#evenings").innerHTML=games.map(row).join("");
 }
 function evening(e){
-  const state=st(e),title=e.type+" · "+S.short(e.date);
+  const state=st(e);
   const known=e.date==="2026-12-18";
-  return article(`${link("schedule","Все даты")}${lightTitle("Москва · Демо",title)}
-    <div class="meta">${pair("Вечер клуба",S.timeLine(e,e.start,e.end))}${pair("Записались",nowCount(e))}${pair("Место",`${S.CLUB} · ${S.ADDRESS}`)}${pair("За вечер",S.money(e.price))}</div>
+  return article(`${link("schedule","Все даты")}${lightTitle(S.short(e.date)+" · Демо",e.type)}
+    <div class="meta">${pair("Вечер клуба",S.timeLine(e,e.start,e.end))}${pair("Записались",`<span data-count="${e.date}">${nowCount(e)}</span>`)}${pair("Место",`${S.CLUB} · ${S.ADDRESS}`)}${pair("За вечер",S.money(e.price))}</div>
     <p>Можно без компании и опыта. Играем за столом из десяти человек. Приезжайте к удобному времени, составы собирает администратор на месте.</p>
     <p>${terms}</p>
     ${state!=="open"?notice(S.labels[state]+". Исходная дата сохранена, запись не перенесена."):notice("Список, цена и запись в этой версии тестовые.")}
@@ -133,20 +122,20 @@ function guide(copyFor){
   const go=copyFor?"form/"+copyFor.date+"/first":"experience/"+S.nextGames()[0].date;
   const cta=link(go,copyFor?"Перейти к записи":"Записаться","btn");
   return article(`<div class="heading-row">${eye("Играю впервые")}${link(go,"Сразу к записи")}</div>
-    <h1>Ваш первый вечер</h1>
+    <h1>Первый вечер</h1>
     <ol class="steps">
-      <li><h3>Встреча в клубе</h3><p>Назовите ник администратору. Он отметит Ваш приезд и подскажет, где дождаться игры.</p></li>
+      <li><h3>Знакомство</h3><p>Назовите ник администратору. Он отметит Ваш приезд и подскажет, где дождаться игры.</p></li>
       <li><h3>За столом</h3><p>Узнайте номер места и свою роль. Слушайте других игроков. Когда ведущий даст Вам слово, расскажите, кому Вы верите и почему.</p></li>
       <li><h3>После игры</h3><p>Обсудите результат с ведущим. Останьтесь на следующую игру или возьмите перерыв. Если Вы выбыли раньше, уточните у администратора, когда сможете вернуться за стол.</p></li>
     </ol>
-    <h3>Ведущий и игроки</h3><p>Ведущий объяснит роли и даст слово каждому. Между играми можно познакомиться с соседями и задать вопрос о непонятном моменте.</p>
+    <h3>Ведущий</h3><p>Ведущий объяснит роли и даст слово каждому. Между играми можно познакомиться с соседями и задать вопрос о непонятном моменте.</p>
     <div class="photo after guide-photo"><div class="tile"></div></div>
-    <h3>Коротко об игре</h3><p>Видеоурок пока не выбран. Подготовка не обязательна, а если хочется узнать больше, начните с описания ролей.</p>
+    <h3>Об игре</h3><p>Видеоурок пока не выбран. Подготовка не обязательна, а если хочется узнать больше, начните с описания ролей.</p>
     ${act(cta,link("lessons","О ролях и голосовании"))}`,copyFor?info(copyFor):help());
 }
 function experience(e){
   return article(`${link("schedule","Другие даты")}
-    ${lightTitle("Запись на игру","Вы уже играли в&nbsp;мафию?","В обоих случаях можно записаться гостем, без личного кабинета.")}
+    ${lightTitle("Запись на игру","Уже играли?","В обоих случаях можно записаться гостем, без личного кабинета.")}
     <div class="choices">
       <a href="#guide/${e.date}"><h3>Играю впервые</h3><p>Узнать, как пройдёт вечер, или сразу перейти к форме.</p></a>
       <a href="#form/${e.date}/played"><h3>Уже играл(а)</h3><p>Перейти к гостевой записи.</p></a>
@@ -170,7 +159,7 @@ function formPage(e,exp,mode="guest",current){
   const v=current||(draft?.date===e.date?draft:null)||{};
   const edit=!!current, account=!!user;
   return article(`${link(edit?"visit/"+current.id:"experience/"+e.date,edit?"Мой визит":"Изменить ответ")}
-    ${lightTitle(edit?"Мой визит":"Запись на игру",edit?"Изменить время":account?"Запись из кабинета":"Гостевая запись")}
+    ${lightTitle(edit?"Мой визит":"Запись на игру",edit?"Изменить время":account?"Ваша запись":"Гостевая запись")}
     ${edit?"":`<p><b>${exp==="first"?"Играю впервые":"Уже играл(а)"}</b>${account?" · "+esc(user.nick):""}</p>`}
     <form id="signup" data-date="${e.date}" data-exp="${exp}" data-mode="${mode}" data-id="${edit?current.id:""}" novalidate>
       <div class="form-grid">
@@ -178,7 +167,7 @@ function formPage(e,exp,mode="guest",current){
        <label>Как к Вам обращаться?<input type="text" name="name" required autocomplete="off" placeholder="Имя" maxlength="40" value="${esc(user?.name||v.name||"")}"></label>`}
        ${timeFields(e,v)}
       </div>
-      ${notice("Демоверсия. Данные останутся в этом браузере и не попадут в клуб. Укажите вымышленные имя и ник.")}
+      ${notice("Демо. Укажите вымышленные имя и ник. В списке вечера видны ник и время приезда. Клуб не получает заявку.")}
       <p class="error" role="alert"></p>
       ${act(`<button class="btn" type="submit">${edit?"Сохранить время":"Отправить заявку"}</button>`,!edit&&!account?link("account/"+e.date+"/"+exp,"Войти в кабинет"):!edit?link("form/"+e.date+"/"+exp,"Продолжить гостем"):"")}
     </form>`,info(e));
@@ -189,7 +178,7 @@ function invalid(form,field,text){
   form.querySelector(".error").textContent=text;
   input?.focus();
 }
-function submitForm(form){
+async function submitForm(form){
   const {date,exp,id}=form.dataset,e=S.event(date),raw=Object.fromEntries(new FormData(form));
   form.querySelectorAll("[aria-invalid]").forEach(n=>n.removeAttribute("aria-invalid"));
   const {arrive,leave}=raw,nick=raw.nick?.trim(),name=raw.name?.trim();
@@ -198,15 +187,21 @@ function submitForm(form){
   const problem=S.checkTime(e,arrive,leave);
   if(problem)return invalid(form,...problem);
   if(id){
+    const previous=getVisit(id);
+    if(!previous||archived(e)||!["booked","pending"].includes(previous.p.state))throw new Error("Проверьте статус визита.");
+    if(previous.p.state==="booked")await postArrival(date,{...previous.p,arrive,leave});
     mutateVisit(id,p=>{if(!["booked","pending"].includes(p.state))throw new Error("После приезда свяжитесь с администратором.");Object.assign(p,{arrive,leave})});
     go("visit/"+id);return;
   }
   if(st(e)!=="open"){go("evening/"+date);return}
   if(own(night(e))){go("visit/"+own(night(e)).id);return}
-  const generated=randomID();
+  const generated=form.dataset.requestId??=randomID();
   try{
+    const candidate={nick,name,id:generated,created:Date.now(),state:data.response==="delay"?"pending":"booked",exp,arrive,leave};
+    S.reserve(structuredClone(night(e)),candidate);
+    if(candidate.state==="booked")await postArrival(date,candidate);
     update(d=>{
-      S.reserve(night(e,d),{nick,name,id:generated,created:Date.now(),state:d.response==="delay"?"pending":"booked",exp,arrive,leave});
+      S.reserve(night(e,d),candidate);
     });
   }catch(err){invalid(form,"nick",err.message);return}
   draft=null;
@@ -217,11 +212,11 @@ function submitForm(form){
 function visitsPage(){
   const entries=allVisits();
   return article(`${lightTitle("Без входа","Мои визиты","Записи доступны только в этом браузере.")}
-    ${entries.length?`<div class="choices">${entries.map(({e,p})=>`<a href="#visit/${p.id}"><h3>${S.short(e.date)} · ${esc(p.nick)}</h3><p>${S.statusText[p.state]} · ${S.timeRange(p.arrive,p.leave)}</p></a>`).join("")}</div>`:"<p>Пока Вы не выбрали ни одного вечера.</p>"}
+    ${entries.length?`<div class="choices">${entries.map(({e,p})=>`<a href="#visit/${p.id}"><h3>${S.short(e.date)}</h3><p>${esc(p.nick)} · ${S.statusText[p.state]} · ${S.timeRange(p.arrive,p.leave)}</p></a>`).join("")}</div>`:"<p>Пока Вы не выбрали ни одного вечера.</p>"}
     ${act(link("schedule","Выбрать вечер","btn"),link("account","Кабинеты"))}`,help());
 }
 function notFound(msg="Эту страницу найти не удалось."){
-  return article(`${lightTitle("ShowTime",msg)}${act(link("home","На главную","btn"),link("visits","Мои визиты"))}`);
+  return article(`${lightTitle("ShowTime","Нет страницы",msg)}${act(link("home","На главную","btn"),link("visits","Мои визиты"))}`);
 }
 function seatLabel(n,p){
   const pos=n.game?.ids.indexOf(p.id)??-1;
@@ -237,7 +232,7 @@ function visitActions(p){
 function visitPage({p,e,n}){
   const gone=p.state==="cancelled",finished=p.state==="left"||expired(e),waiting=p.state==="pending"&&!archived(e);
   const changed=st(e)==="cancelled",canChange=!finished&&!changed&&["booked","pending"].includes(p.state);
-  const title=gone?"Запись отменена":changed?"Вечер отменён":finished?"Вечер завершён":waiting?"Ожидаем ответ":`${esc(p.name)}, Ваш визит`;
+  const title=gone?"Запись отменена":changed?"Вечер отменён":finished?"Вечер завершён":waiting?"Ожидаем ответ":"Ваш визит";
   const label=gone||finished||changed?eye("Мой визит · Демо"):waiting?eye("Заявка сохранена · Демо"):check("Тестовая запись подтверждена");
   const controls=!gone&&!finished&&!changed;
   return article(`${link("visits","Все мои визиты")}${label}<h1>${title}</h1>
@@ -261,12 +256,12 @@ function visitPage({p,e,n}){
 function payPage({p,e}){
   if(["pending","cancelled","left"].includes(p.state))return visitPage(getVisit(p.id));
   const ret=link("visit/"+p.id,"Мой визит");
-  if(!data.profile&&!S.paid(p))return article(`${ret}${lightTitle("Оплата на сайте","Оплата через кабинет","Создайте тестовый профиль или войдите в демонстрационный кабинет. Гостевая запись останется доступна и без него.")}
+  if(!data.profile&&!S.paid(p))return article(`${ret}${lightTitle("Оплата на сайте","Вход","Создайте тестовый профиль или войдите в демонстрационный кабинет. Гостевая запись останется доступна и без него.")}
     <div class="meta">${pair("Визит",esc(p.nick)+" · "+S.short(e.date))}${pair("За вечер",S.money(e.price))}</div>
     ${act(btn("create-profile","Создать кабинет","btn",p.id),btn("demo-profile","Войти в демо","outline",p.id))}
     ${notice("Здесь нет авторизации и настоящих платежей. Пароль и данные карты не нужны.")}`,info(e));
   const done=S.paid(p),pending=p.pay==="pending";
-  return article(`${ret}${lightTitle("Тестовая оплата",done?"Платёж подтверждён":pending?"Проверяем платёж":p.pay==="failed"?"Платёж не прошёл":"Оплата участия")}
+  return article(`${ret}${lightTitle("Тестовая оплата",done?"Платёж подтверждён":pending?"Проверяем платёж":p.pay==="failed"?"Платёж отклонён":"Оплата участия")}
     ${notice("Симуляция. Деньги не будут списаны, платёжный сервис не подключён.")}
     <div class="meta">${pair("Игрок",esc(p.nick))}${pair("Игровой вечер",S.short(e.date))}${pair("Статус записи","Подтверждена")}${pair("Статус оплаты",S.payLabel(p))}${pair("За вечер",S.money(e.price))}${p.spent?pair("Списано бонусов",p.spent):""}</div>
     ${done?`<p>Статус места за столом обновляется отдельно, когда администратор подтвердит состав.</p>${act(link("visit/"+p.id,"Мой визит","btn"))}`:pending?`<p>Пока нет ответа, не оплачивайте участие ещё раз. Выберите результат для проверки демоверсии.</p>${act(btn("ok","Подтвердить платёж","btn",p.id),btn("fail","Отклонить платёж","outline",p.id))}`:`<p>${terms}</p>
@@ -279,10 +274,10 @@ function accountPage(e,exp){
   const dest=e?"form/"+e.date+"/"+(exp==="first"?"first":"played")+"/profile":"player";
   return article(`${lightTitle("Демонстрационная версия","Личный кабинет","В этой версии можно попробовать обе роли без пароля и регистрации.")}
     <div class="choices">
-      ${data.profile?`<a href="#${dest}"><h3>${esc(data.profile.nick)} · Игрок</h3><p>${e?"Продолжить запись":"Мой вечер, результаты и турниры"}</p></a>`:`<button data-do="login" data-key="${dest}"><h3>Войти как игрок</h3><p>${v?"Открыть профиль "+esc(v.p.nick):"Пример кабинета игрока Вега"}</p></button>`}
+      ${data.profile?`<a href="#${dest}"><h3>Игрок</h3><p>${esc(data.profile.nick)} · ${e?"Продолжить запись":"Мой вечер, результаты и турниры"}</p></a>`:`<button data-do="login" data-key="${dest}"><h3>Вход игрока</h3><p>${v?"Открыть профиль "+esc(v.p.nick):"Пример кабинета игрока Вега"}</p></button>`}
       <a href="#admin"><h3>Администратор</h3><p>Встреча гостей, очередь, состав стола и сверка оплат</p></a>
       <a href="#visits"><h3>Мои визиты</h3><p>Вернуться к гостевой записи без кабинета</p></a>
-    </div>${act(link("home","На главную"),data.profile?btn("logout","Выйти из профиля","textlink"):"")}`,`${eye("Профиль игрока")}<div class="profile-card" role="img" aria-label="Бордовая клубная карта ShowTime"></div><h3>Как это работает</h3><p>Кабинет и запись связаны в этом браузере. Смена роли позволяет проверить один вечер глазами гостя и администратора.</p>`);
+    </div>${act(link("home","На главную"),data.profile?btn("logout","Выйти из профиля","textlink"):"")}`,`${eye("Профиль игрока")}<div class="profile-card" role="img" aria-label="Бордовая клубная карта ShowTime"></div><h3>О кабинете</h3><p>Кабинет и запись связаны в этом браузере. Смена роли позволяет проверить один вечер глазами гостя и администратора.</p>`);
 }
 function lessons(id){
   const v=getVisit(id);
@@ -301,14 +296,14 @@ function lessons(id){
 function infoPage(route){
   const dataPages={
     residents:["Сообщество","Резиденты ShowTime",`Резиденты представляют клуб на турнирах и помогают новым игрокам освоиться за столом. В сообщество вступают добровольно. Для первого визита статус резидента не нужен.`,`<h3>За столом</h3><p>Дайте собеседнику договорить. Спросите, на чём основан его вывод. Если не согласны, объясните, в какой именно речи или голосовании видите противоречие.</p><h3>Вне игры</h3><p>Можно разобрать спорный момент, предложить идею Совету резидентов или принять участие в жизни клуба. Для резидентов предусмотрены закрытый рейтинг и отбор на Суперигру года за одним столом из десяти человек.</p>`, "victory"],
-    cup:["Турниры","Капитанский стол","В каждой из десяти серий играют капитан и девять приглашённых. Дистанция серии и финала составляет пять игр.",`<h3>Приглашение</h3><p>Капитан может пригласить больше девяти человек. Согласие не гарантирует место: окончательный состав утверждает организатор. Отказ не влечёт санкций.</p><h3>Отбор в финал</h3><p>Победитель серии получает путёвку в финал и становится капитаном следующей серии. Если капитан с путёвкой снова выигрывает, в финал выходит второй игрок. Личные результаты и рейтинг при этом сохраняются.</p><h3>Финал</h3><p>Десять финалистов играют пять игр. Побеждает игрок с наибольшей суммой баллов. При равенстве применяют регламент РФМ.</p>${act(link("tourney","Проверить приглашение · Демо","btn"))}`, "objects"],
-    "private-event":["Для организаторов","Провести свой вечер","Расскажите клубу, сколько человек хотите собрать, когда Вам удобно и кто играет впервые.",`<h3>План встречи</h3><p>Знакомство с ведущим, объяснение ролей, первая игра и обсуждение. На один стол нужно десять игроков. Количество столов, ведущих и стоимость согласуйте с клубом отдельно.</p>
+    cup:["Турниры","Капитанский стол","В каждой из десяти серий играют капитан и девять приглашённых. Дистанция серии и финала составляет пять игр.",`<h3>Приглашение</h3><p>Капитан может пригласить больше девяти человек. Согласие не гарантирует место: окончательный состав утверждает организатор. Отказ не влечёт санкций.</p><h3>Отбор</h3><p>Победитель серии получает путёвку в финал и становится капитаном следующей серии. Если капитан с путёвкой снова выигрывает, в финал выходит второй игрок. Личные результаты и рейтинг при этом сохраняются.</p><h3>Финал</h3><p>Десять финалистов играют пять игр. Побеждает игрок с наибольшей суммой баллов. При равенстве применяют регламент РФМ.</p>${act(link("tourney","Проверить приглашение · Демо","btn"))}`, "objects"],
+    "private-event":["Для организаторов","Свой вечер","Расскажите клубу, сколько человек хотите собрать, когда Вам удобно и кто играет впервые.",`<h3>План встречи</h3><p>Знакомство с ведущим, объяснение ролей, первая игра и обсуждение. На один стол нужно десять игроков. Количество столов, ведущих и стоимость согласуйте с клубом отдельно.</p>
       <form id="corporate"><div class="form-grid"><label>Желаемая дата<input name="when" type="date" min="${S.localDay()}" required></label><label>Число гостей<input name="size" type="number" min="1" max="500" required></label></div>
       ${act(`<button type="submit" class="btn">Составить сообщение</button>`)}<p class="small">Сообщение останется черновиком. Сайт его не отправит.</p></form>`, "listen"],
-    demo:["ShowTime","Как устроено демо","Это частная демонстрация. Список игроков, статусы и стоимость тестовые. Клуб не получает заявки, платёжный сервис и бот не подключены.",`
-      <p>Проверьте оба варианта опыта, сохраните визит и откройте смену администратора. Там Вы сможете отметить приезд, собрать стол и начать игру. Все изменения доступны только в этом браузере.</p>
+    demo:["ShowTime","О демоверсии","Это демонстрация сайта. Список игроков, статусы и стоимость тестовые. Клуб не получает заявки, платёжный сервис и бот не подключены.",`
+      <p>Проверьте оба варианта опыта, сохраните визит и откройте смену администратора. Там Вы сможете отметить приезд, собрать стол и начать игру. В серверной версии список ников и время приезда общие. Управление визитом и тестовая смена доступны в этом браузере.</p>
       ${act(link("schedule","К расписанию","btn"),link("admin","Открыть смену","outline"),link("player","Кабинет игрока","outline"))}
-      <hr><h3>Ответ на следующую запись</h3><p>В режиме ожидания кнопка «Проверить статус» в карточке визита имитирует ответ сервиса.</p>
+      <hr><h3>Подтверждение</h3><p>В режиме ожидания кнопка «Проверить статус» в карточке визита имитирует ответ сервиса.</p>
       <label class="option"><input type="checkbox" id="delay" ${data.response==="delay"?"checked":""}> Задержать подтверждение</label>
       <p>Ближайшие даты формируются по клубным дням недели. Время, адрес и цена в демоверсии приведены для примера. Точное расписание проверяйте в канале клуба.</p><p>Использованы постановочные изображения из гайдбука. Видеоуроки и контакт дежурного смены пока не назначены.</p>
       ${act(btn("resetAsk","Сбросить демоданные","outline"))}`, "speech"]
@@ -319,7 +314,7 @@ function infoPage(route){
 }
 
 
-function path(){return (location.hash||"#home").replace(/^#content$/,"#home").slice(1).split("/")}
+function path(){return (location.hash||"#"+(location.pathname.match(/^\/(news|community|tournaments)\/?$/)?.[1]||"home")).replace(/^#content$/,"#home").slice(1).split("/")}
 function go(h){if(location.hash==="#"+h)render();else location.hash=h}
 function navMenu(open){
   $("#nav").classList.toggle("open",open);
@@ -346,6 +341,7 @@ function displayPage(route,id,extra,mode){
     return visitPage(v);
   }
   switch(route){
+    case "news":case "tournaments":case "community":return clubSection(route);
     case "visits":return visitsPage();
     case "account":return accountPage(S.event(id||""),extra);
     case "lessons":return lessons(id);
@@ -361,9 +357,10 @@ function render(reset=true){
   navMenu(false);
   if(!volatile)data=readData();
   const [route,id,extra,mode]=path();
-  const onHome=["home","first","schedule","about","tournaments","venue"].includes(route);
+  const onHome=["home","first","schedule","about","venue"].includes(route);
   const oldY=window.scrollY;
   home.hidden=!onHome;view.hidden=onHome;
+  document.body.classList.toggle("landing",onHome);
   if(onHome)fillHome();
   else{
     view.innerHTML=displayPage(route,id,extra,mode);
@@ -377,11 +374,12 @@ function render(reset=true){
   acct.querySelector("span").textContent=active?"Мой визит":data.profile?"Кабинет":"Войти";
   acct.setAttribute("aria-label",acct.querySelector("span").textContent);
   acct.querySelector("svg").outerHTML=ico(active?"date":"user");
+  connectLinks();
   document.title=onHome?"ShowTime Москва · Клуб спортивной мафии":(view.querySelector("h1")?.textContent||"Москва")+" · ShowTime";
   if(reset){
     if(onHome&&route!=="home"){
       const el=document.getElementById(route);
-      el.setAttribute("tabindex","-1");el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:"instant"});
+      el.setAttribute("tabindex","-1");el.focus({preventScroll:true});el.scrollIntoView({block:"start",behavior:motionOff()?"instant":"smooth"});
     }else{
       $("#content").focus({preventScroll:true});
       window.scrollTo({top:0,behavior:"instant"});
@@ -411,10 +409,11 @@ function downloadCalendar(id){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 function getProfile(v){return v?{name:v.p.name,nick:v.p.nick}:{name:"Аня",nick:"Вега М",sample:true}}
-function mainAction(el){
+async function mainAction(el){
   const {do:a,key:k}=el.dataset;
   switch(a){
    case "close":closeDialog();break;
+   case "names":showNames(k);break;
    case "login":update(d=>d.profile=getProfile(activeVisits()[0]));go(k);break;
    case "logout":update(d=>d.profile=null);render(false);break;
    case "demo-profile":
@@ -427,13 +426,19 @@ function mainAction(el){
    case "leaveAsk":
     dialog("Завершить вечер?",`<p>Вы покинете очередь. Если хотите отдохнуть и продолжить играть, лучше возьмите перерыв.</p>${act(btn("leave","Завершить","btn",k),btn("close","Остаться","outline"))}`);break;
    case "cancel":case "leave":case "break":case "return":case "confirm":case "ok":case "fail":
+     if(a==="cancel"||a==="confirm"||a==="leave"){
+       const v=getVisit(k);
+       if(!v||archived(v.e))throw new Error("Проверьте статус визита.");
+       S.change({...v.p},a);
+       if(a!=="cancel"||v.p.state==="booked")await postArrival(v.e.date,v.p,a==="confirm"?"save":"remove");
+     }
      changeVisit(k,a);render();an("Данные визита обновлены");break;
-   case "resetAsk":dialog("Сбросить демоданные?",`<p>Будут удалены только тестовые записи, очередь и профиль ShowTime в этом браузере.</p>${act(btn("reset","Сбросить демо"),btn("close","Отмена","outline"))}`);break;
-   case "reset":data=structuredClone(S.initial);save();draft=null;go("home");break;
-   default:clubAction(el);
+   case "resetAsk":dialog("Сбросить демо?",`<p>Будут удалены только тестовые записи, очередь и профиль ShowTime в этом браузере.</p>${act(btn("reset","Сбросить демо"),btn("close","Отмена","outline"))}`);break;
+   case "reset":await postArrival("",{},"clear");data=structuredClone(S.initial);save();draft=null;go("home");break;
+   default:await clubAction(el);
   }
 }
-function submitOther(form){
+async function submitOther(form){
   const vals=Object.fromEntries(new FormData(form));
   if(form.id==="payment"){
     const id=form.dataset.id,bonus=Number(vals.bonus||0);
@@ -446,7 +451,7 @@ function submitOther(form){
     const message=`Здравствуйте! Хотим провести вечер спортивной мафии для ${vals.size} человек. Подойдёт ли ${S.short(vals.when)} ${vals.when.slice(0,4)} года? Подскажите, пожалуйста, какой формат Вы рекомендуете, сколько понадобится столов и ведущих и сколько будет стоить вечер.`;
     dialog("Черновик для клуба",`<label>Текст сообщения<textarea id="letter">${esc(message)}</textarea></label>${act(btn("copy-draft","Скопировать текст"),ext(S.BOT,"Открыть бот клуба"))}`);return;
   }
-  submitClub(form,vals);
+  await submitClub(form,vals);
 }
 document.addEventListener("click",ev=>{
   const target=ev.target.closest("a,button");
@@ -461,13 +466,18 @@ document.addEventListener("click",ev=>{
     }return;
   }
   if(target.dataset.do){
-    ev.preventDefault();try{mainAction(target)}catch(err){errorBox(err)}
+    ev.preventDefault();
+    target.disabled=true;
+    mainAction(target).catch(errorBox).finally(()=>{target.disabled=false});
   }
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("#nav").classList.contains("open")){navMenu(false);$(".mobile-menu").focus()}});
-document.addEventListener("submit",ev=>{
+document.addEventListener("submit",async ev=>{
   ev.preventDefault();const form=ev.target;
-  try{if(form.id==="signup")submitForm(form);else submitOther(form)}catch(err){errorBox(err)}
+  if(form.dataset.busy)return;
+  form.dataset.busy="true";
+  try{if(form.id==="signup")await submitForm(form);else await submitOther(form)}
+  catch(err){errorBox(err)}finally{delete form.dataset.busy}
 });
 document.addEventListener("input",ev=>{
   const t=ev.target;
@@ -485,7 +495,6 @@ window.addEventListener("hashchange",()=>render());
 window.addEventListener("storage",ev=>{
   if(ev.key!==KEY||volatile)return;
   data=readData();
-  if(!pop.open&&!$("form")&&!$("#selection"))render(false);
+  if(pop.open&&$("#roster-list"))syncFeed();
+  else if(!pop.open&&!$("form")&&!$("#selection"))render(false);
 });
-
-

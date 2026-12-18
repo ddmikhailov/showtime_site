@@ -60,7 +60,7 @@ globalThis.ShowTime = (() => {
     return {state:"open", game:null, round:0, fee:1000, players:names.slice(0,e.base).map((nick,i)=>{
       const state=i<10||i===11?"waiting":i===10?"break":"booked";
       const wait=waits[i]*1000;
-      return {id:"p"+i,nick,name:nick==="Вега"?"Аня":nick,state,exp:i===3?"first":"played",arrive:"20:00",leave:i%3===0?"23:30":"00:30",arrived:state==="booked"?null:now-wait-2*60000,waitAt:state==="waiting"?now-wait:null,games:played[i],pay:i===6?"free":(played[i]&&i!==11)||i===1?"paid":"none",bonus:i===2?200:0,spent:0};
+      return {id:"p"+i,nick,name:nick==="Вега"?"Аня":nick,state,exp:i===3?"first":"played",arrive:["20:00","20:15","20:30","20:45","21:00","21:15","21:30"][Math.floor(i/2)],leave:i%3===0?"23:30":"00:30",arrived:state==="booked"?null:now-wait-2*60000,waitAt:state==="waiting"?now-wait:null,games:played[i],pay:i===6?"free":(played[i]&&i!==11)||i===1?"paid":"none",bonus:i===2?200:0,spent:0};
     })};
   }
   const status = (e,night,t=Date.now())=>night?.state==="cancelled"?"cancelled":stamp(e.date,e.end)<=t?"closed":night?.state||"open";

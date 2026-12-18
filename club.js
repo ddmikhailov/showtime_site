@@ -12,14 +12,14 @@ function playerPage(){
   const profile=data.profile;
   const name=v?.p.nick||profile?.nick||"Вега";
   const actions=act(link("schedule","Выбрать вечер","btn"),link("visits","Все визиты","outline"));
-  const head=profileHeading(`${esc(name)}, добрый вечер`,"player");
+  const head=profileHeading("Мой вечер","player");
   let body;
   if(!v){
-    body=`<p>Сейчас у Вас нет активной записи. Выберите удобный вечер, чтобы увидеть время визита и статус места за столом.</p>${actions}
-    <hr><h3>Пример игрового профиля</h3><div class="stats"><div><b>20</b>игр</div><div><b>12</b>побед</div><div><b>60 %</b>доля побед</div></div>${link("results","Все результаты")}`;
+    body=`<p>${esc(name)}, сейчас у Вас нет активной записи. Выберите удобный вечер, чтобы увидеть время визита и статус места за столом.</p>${actions}
+    <hr><h3>Пример профиля</h3><div class="stats"><div><b>20</b>игр</div><div><b>12</b>побед</div><div><b>60 %</b>доля побед</div></div>${link("results","Все результаты")}`;
   }else{
     const {p,n,e}=v;
-    body=`<p>${S.short(e.date)} · ${e.type}. Планируете остаться до ${S.timeFor(e,p.leave)}.</p>
+    body=`<p>${esc(name)} · ${S.short(e.date)} · ${e.type}. Планируете остаться до ${S.timeFor(e,p.leave)}.</p>
     <div class="meta">${pair("Статус",S.statusText[p.state])}${pair("Место",seatLabel(n,p))}${pair("Игр за вечер",p.games)}${pair("Оплата",S.payLabel(p))}</div>
     ${p.state==="booked"?"<p>Назовите ник администратору. Отсчёт ожидания начнётся, когда он отметит Ваш приезд.</p>":""}
     ${p.state==="break"?"<p>После перерыва время ожидания начнётся заново.</p>":""}
@@ -47,21 +47,21 @@ function resultsPage(filter){
     return filter==="red"?red:filter==="black"?!red:filter==="cup"?mode.includes("Миникап"):true;
   });
   const won=list.filter(row=>row[3]).length;
-  return article(`${profileHeading("Результаты игрока Вега","results")}<p>Пример личной статистики за 25 ноября – 16 декабря 2026 года. Результаты не связаны с Вашими визитами.</p>
+  return article(`${profileHeading("Результаты","results")}<p>Пример статистики игрока Вега за 25 ноября – 16 декабря 2026 года. Результаты не связаны с Вашими визитами.</p>
     ${clubLinks(options.map(([key,label])=>["results/"+key,label]),"results/"+filter)}
     <div class="stats">${stat(list.length,"игр")}${stat(won,"побед")}${stat(Math.round(100*won/list.length)+" %","доля побед")}</div>
     ${table(["Дата","Событие","Роль","Итог"],list.map(([when,mode,role,won])=>[when,mode,`<span class="${["Мафия","Дон"].includes(role)?"":"redrole"}">${role}</span>`,won?"Победа":"Поражение"]))}`,
-    `${eye("Статистика · Демо")}<h2>1 534 Elo</h2><p>Elo отражает изменение силы игрока с учётом соперников. Здесь показано примерное значение, а не рейтинг РФМ.</p><hr><h3>Турниры</h3><p>Два миникапа, по пять игр каждый.</p>${link("tourney","Итоговые места")}`);
+    `${eye("Статистика · Демо")}<h2>1&nbsp;534 Elo</h2><p>Elo отражает изменение силы игрока с учётом соперников. Здесь показано примерное значение, а не рейтинг РФМ.</p><hr><h3>Турниры</h3><p>Два миникапа, по пять игр каждый.</p>${link("tourney","Итоговые места")}`);
 }
 const agreed=()=>["Маяк","Соната","Пик","Искра","Север","Апрель","Дым","Туман","Комета","Штиль",...(data.invite==="yes"?["Вега"]:[])];
 function tourneyPage(){
   const confirmed=data.finalists.length>0;
   const message=confirmed?(data.finalists.includes("Вега")?"Организатор включил Вас в состав.":"Организатор утвердил состав без Вас."):data.invite==="yes"?"Вы согласились. Состав пока не утверждён.":data.invite==="no"?"Вы отказались. Санкций за отказ нет.":"Вега, капитан приглашает Вас за стол.";
   return article(`${profileHeading("Мои турниры","tourney")}
-    <h3>Капитанский стол · Серия 04</h3><p>${message}</p>
+    <h3>Капитанский стол</h3><p>Серия 04</p><p>${message}</p>
     ${!confirmed?act(data.invite!=="yes"?btn("invite","Принять приглашение","btn","yes"):"",data.invite!=="no"?btn("invite","Отказаться без санкций","outline","no"):""):""}
     ${notice("Демонстрационное приглашение. Согласие и место в составе подтверждаются отдельно.")}
-    <hr><h3>Итоги внутренних турниров</h3>${table(["Дата","Турнир","Игр","Баллы","Место"],[["12 декабря","Миникап",5,"3,40","3 из 10"],["28 ноября","Миникап",5,"2,70","5 из 10"]])}`,
+    <hr><h3>Итоги турниров</h3>${table(["Дата","Турнир","Игр","Баллы","Место"],[["12 декабря","Миникап",5,"3,40","3 из 10"],["28 ноября","Миникап",5,"2,70","5 из 10"]])}`,
     `${eye("Один стол")}<h2>10 игроков</h2><p>Капитан приглашает девять участников. Каждый играет пять игр.</p>${link("cup","Порядок отбора")}`);
 }
 function adminURL(page,date){return "admin/"+page+"/"+date}
@@ -94,7 +94,7 @@ function queuePage(e,n,compose=false){
   const lineup=S.team(n).map(p=>p.id);
   const off=n.players.filter(p=>p.state==="break");
   const missing=waiting.filter(p=>S.owes(p));
-  return `<div class="heading-row"><h2>${compose?"Состав стола":"Очередь на игру"}</h2><span class="small">Стол 1 · Игра ${n.round+1}</span></div>
+  return `<div class="heading-row"><h2>${compose?"Состав стола":"Очередь"}</h2><span class="small">Стол 1 · Игра ${n.round+1}</span></div>
     <p>Сначала учитываем время ожидания, при равенстве играют те, у кого меньше игр. Вы можете изменить предложенный состав.</p>
     <form id="selection" data-date="${e.date}">
     ${table(["Игрок","Ждёт","Игр","Оплата","До","Действие"],waiting.map(p=>[
@@ -109,7 +109,7 @@ function queuePage(e,n,compose=false){
 function activeGame(e,n){
   const g=n.game,live=g.step==="playing";
   const current=g.ids.map(id=>n.players.find(p=>p.id===id));
-  return `<div class="heading-row"><h2>Стол 1 · Игра ${n.round+1}</h2>${live?`<strong>В игре · <span data-timer="${g.began}">${S.timer(g.began)}</span></strong>`:check("Состав утверждён")}</div>
+  return `<div class="heading-row"><h2>Стол 1</h2><span>Игра ${n.round+1}</span>${live?`<strong>В игре · <span data-timer="${g.began}">${S.timer(g.began)}</span></strong>`:check("Состав утверждён")}</div>
     <p>${live?"Игра запущена. При отмене вернутся прежние счётчики и время ожидания.":"Проверьте, что все игроки на местах и ведущий готов начать игру."}</p>
     ${table(["Место","Игрок","Игр за вечер","Оплата"],current.map((p,i)=>[i+1,esc(p.nick),p.games,S.payLabel(p)]))}
     ${act(btn("match",live?"Завершить игру":"Начать игру","btn",live?"stop":"start"),btn("match",live?"Отменить игру":"Исправить состав","outline","undo"))}
@@ -123,7 +123,7 @@ function payments(e,n){
 }
 function tournamentAdmin(){
   const selected=data.finalists.length===9,players=agreed();
-  return `<h2>Капитанский стол · Серия 04</h2>
+  return `<h2>Капитанский стол</h2><p>Серия 04</p>
     <p>Капитан уже в составе. Организатор выбирает девять игроков из тех, кто принял приглашение. Включение турнира в сетку подтверждается отдельно.</p>
     <div class="stats">${stat(12,"приглашены")}${stat(players.length,"согласились")}${stat(data.invite==="no"?2:1,"отказались")}${stat(data.invite==="new"?1:0,"ждём ответа")}</div>
     ${selected?`${check("Состав утверждён")}<p>Капитан: Ветер. Игроки: ${data.finalists.map(esc).join(", ")}.</p>${act(btn("edit-cup","Пересмотреть состав","outline"))}`:`
@@ -151,7 +151,7 @@ function mutateNight(fn){
   const {e}=adminNight();
   update(d=>fn(night(e,d),e,d));
 }
-function clubAction(el){
+async function clubAction(el){
   const {do:a,key:k,op}=el.dataset;
   if(a==="invite"){update(d=>{if(!d.finalists.length)d.invite=k});render(false);return}
   if(path()[0]!=="admin")return;
@@ -164,6 +164,7 @@ function clubAction(el){
     if(confirmOp){dialog(confirmOp,`<p>${esc(p.nick)} · ${S.short(e.date)} · ${op==="manual"?S.money(e.price)+" · Демо":"План: "+p.arrive+"–"+p.leave}</p><p>${op==="manual"?"Платёж будет отмечен вручную, без списания денег.":"Кнопка запустит таймер ожидания."}</p>${act(btn("confirm-member","Подтвердить","btn",k,`data-op="${op}"`),btn("close","Отмена","outline"))}`);return}
    }
    case "confirm-member":
+    if(op==="confirm")await postArrival(e.date,n.players.find(p=>p.id===k));
     mutateNight(night=>S.change(night.players.find(p=>p.id===k),op));render(false);an("Состояние игрока обновлено");break;
    case "new-guest":
     dialog("Добавить игрока",`<form id="newGuest" data-date="${e.date}"><div class="form-grid"><label>Игровой ник<input name="nick" required maxlength="24"></label><label>Имя<input name="name" required maxlength="40"></label>${timeFields(e)}</div>
@@ -191,7 +192,7 @@ function clubChange(t){
     t.form.querySelector("[type=submit]").disabled=size!==total;
   }
 }
-function submitClub(form,vals){
+async function submitClub(form,vals){
   if(path()[0]!=="admin")return;
   const {e,n}=adminNight();
   if(form.id==="selection"){
@@ -209,7 +210,9 @@ function submitClub(form,vals){
     if(!nick||!name||err)throw new Error(err?.[1]||"Укажите ник и имя игрока.");
     if(n.players.some(p=>p.state!=="cancelled"&&p.nick.toLowerCase()===nick.toLowerCase()))throw new Error("Этот ник уже есть в списке.");
     if(S.status(e,n)!=="open")throw new Error("Сначала откройте запись.");
-    mutateNight(n=>n.players.push({...vals,id:randomID(),nick,name,state:"booked",games:0,pay:"none",spent:0,bonus:0,arrived:null,waitAt:null}));
+    const id=form.dataset.requestId??=randomID();
+    await postArrival(e.date,{...vals,id,nick},"add");
+    update(d=>night(e,d).players.push({...vals,id,nick,name,state:"booked",games:0,pay:"none",spent:0,bonus:0,arrived:null,waitAt:null}));
     render();
   }else if(form.id==="confirmCup"){
     const selected=new FormData(form).getAll("cup");
@@ -218,5 +221,5 @@ function submitClub(form,vals){
   }
 }
 setInterval(()=>{if(path()[0]==="admin")adminRefresh()},1000);
+setupLobby();
 render();
-

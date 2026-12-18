@@ -1,0 +1,4 @@
+*.cmd text eol=crlf
+*.webp binary
+*.ttf binary
+vendor/gsap.min.js -whitespace linguist-vendored

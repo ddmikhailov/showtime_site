@@ -6,14 +6,18 @@
   <meta name="theme-color" content="#130f0d">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23120e0c' rx='6'/%3E%3Cpath fill='%23ffc590' d='M2 9Q9 6 16 11Q23 6 30 9L27 19Q25 25 16 20Q7 25 5 19Z'/%3E%3Cpath d='M7 13L13 16Q8 18 7 13M25 13L19 16Q24 18 25 13'/%3E%3C/svg%3E">
   <title>ShowTime Москва · Клуб спортивной мафии</title>
   <meta name="description" content="Игровые вечера ShowTime в Москве. Узнайте, как проходит первая игра, выберите дату и попробуйте гостевую запись в демоверсии клуба.">
-  <link rel="preload" href="media/Prata.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="media/Onest.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="media/YesevaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="media/GolosText.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="media/club.webp" as="image">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="night.css">
+  <script defer src="vendor/gsap.min.js"></script>
   <script defer src="model.js"></script>
   <script defer src="main.js"></script>
+  <script defer src="lobby.js"></script>
   <script defer src="club.js"></script>
 </head>
 <body>
@@ -30,6 +34,9 @@
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/></symbol>
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="cards" viewBox="0 0 24 24"><g transform="rotate(12 15 13)"><rect x="8" y="4" width="13" height="18" rx="1.5"/><path d="m14.5 9 2.8 4-2.8 4-2.8-4Z"/></g><path d="m8 3-5 1q-2 .4-1.6 2l2.8 14q.3 1.4 2 .8"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="mask" viewBox="0 0 48 32"><path d="M2 5q12-3 22 4Q34 2 46 5l-3 13q-2 8-11 7l-8-4-8 4q-9 1-11-7zM10 12q5-1 10 5-7 2-10-5m28 0q-5-1-10 5 7 2 10-5"/></symbol>
 </svg>
 <header id="head">
  <div class="wrap head-row">
@@ -37,8 +44,9 @@
    <nav id="nav" aria-label="Основное меню">
      <a href="#about">Об игре</a>
      <a href="#schedule">Расписание</a>
-     <a href="#first">Первый визит</a>
+     <a href="#news">Новости</a>
      <a href="#tournaments">Турниры</a>
+     <a href="#community">Сообщество</a>
      <a href="#venue">Контакты</a>
    </nav>
    <div class="utilities">
@@ -51,31 +59,46 @@
 <div id="alert" role="alert"></div>
 <main id="content" tabindex="-1">
  <div id="home">
-  <section class="poster">
-   <img fetchpriority="high" src="media/club.webp" alt="Игроки слушают собеседника за столом. Постановочный кадр." width="1536" height="1024">
-   <div class="wrap">
-    <div class="eyebrow">Клуб спортивной мафии <span class="dot">·</span> Москва</div>
-    <h1>Кому Вы<br>поверите?</h1>
-    <p>Десять игроков. У каждого своя версия.<br>У Вас есть минута, чтобы изменить ход игры.</p>
-    <a class="textlink" href="#first">Как проходит первый вечер</a>
+  <section class="scene" aria-labelledby="poster-title">
+   <div class="exposure">
+    <img class="current" fetchpriority="high" src="media/club.webp" alt="Разговор за игровым столом ShowTime" width="1536" height="1024">
+    <img src="media/listen.webp" aria-hidden="true" alt="Игрок слушает речь соперника">
+    <img src="media/speech.webp" aria-hidden="true" alt="Игрок объясняет свою версию">
    </div>
+   <div class="dust" aria-hidden="true"></div>
+   <div class="wrap stage">
+    <div class="bill">
+     <div class="kicker">Клуб спортивной мафии</div>
+     <div class="lettering"><h1 id="poster-title">Мафия</h1><span>в Москве</span></div>
+     <p>Десять игроков. У каждого своя версия.<br>Кому поверите вы?</p>
+     <div class="hero-actions"><span id="book-now"><a href="#schedule" class="btn">Записаться</a></span>
+      <a href="#first" class="intro-link"><svg class="icon"><use href="#cards"/></svg>Первый визит</a>
+     </div>
+    </div>
+    <div class="frames" aria-label="Сцены игры">
+     <button type="button" class="previous" aria-label="Предыдущий кадр"><svg class="icon"><use href="#next"/></svg></button>
+     <div class="sequence"><span id="frame-num">01</span><i></i>03</div>
+     <button type="button" class="following" aria-label="Следующий кадр"><svg class="icon"><use href="#next"/></svg></button>
+     <button type="button" class="still" aria-label="Остановить анимацию" aria-pressed="false"></button>
+    </div>
+   </div>
+   <div class="seam" aria-hidden="true"><svg viewBox="0 0 1440 70" preserveAspectRatio="none"><path d="M0 4 668 53h21m62 0h21l668-49"/><path d="M0 12 656 60h32m64 0h32l656-48"/></svg><svg class="icon"><use href="#mask"/></svg></div>
   </section>
-  <section id="featured" class="feature" aria-label="Ближайшая игра">
+  <section id="featured" class="next-game" aria-label="Ближайшая игра">
     <noscript><div class="wrap pad-sm">Расписание и тестовая запись доступны с JavaScript. <a class="textlink" href="https://t.me/mafshow" rel="noopener noreferrer">Официальная афиша в Telegram</a></div></noscript>
   </section>
-  <section id="first" class="welcome split">
-    <div class="photo arrival"><div class="tile"></div></div>
-    <div class="copy">
-      <div class="eyebrow">Первый визит</div>
-      <h2>Приходите<br>знакомиться</h2>
-      <p>Можно прийти без компании и опыта. Ведущий объяснит роли, познакомит Вас с игроками и подскажет, когда говорить.</p>
-      <a class="textlink" href="#guide">Что будет на первой игре</a>
-    </div>
+  <section id="first" class="story welcome">
+    <div class="shot" aria-hidden="true"><div class="tile"></div></div>
+    <div class="wrap"><div class="narrative">
+      <h2>Первый визит</h2>
+      <p>Можно прийти одному и без опыта. Назовите свой ник администратору, а за столом ведущий познакомит вас с игроками и объяснит правила.</p>
+      <a class="textlink" href="#guide">Как пройдёт вечер</a>
+    </div></div>
   </section>
   <section id="schedule" class="wrap pad">
     <div class="section-head">
      <div><div class="eyebrow">Москва · Профсоюзная</div><h2>Игровые вечера</h2></div>
-     <p class="muted">Деморасписание. Записи сохраняются только в этом браузере. <a href="https://t.me/mafshow" class="textlink" target="_blank" rel="noopener noreferrer">Афиша клуба</a></p>
+     <p class="muted">Деморасписание. Даты и цены для примера. <a href="https://t.me/mafshow" class="textlink" target="_blank" rel="noopener noreferrer">Афиша клуба</a></p>
     </div>
     <div id="evenings"></div>
     <div class="under">
@@ -83,18 +106,21 @@
       <a class="textlink" href="#visits">Мои визиты</a>
     </div>
   </section>
-  <section id="about" class="about split">
-    <div class="copy">
-      <div class="eyebrow">Как играть</div>
-      <h2>Ваша роль<br>останется тайной</h2>
+  <section id="about" class="story rules">
+    <div class="shot"><img src="media/role.webp" width="1672" height="941" loading="lazy" alt="Игрок узнаёт свою роль по красной карте судьи"></div>
+    <div class="wrap"><div class="narrative">
+      <h2>Тайные роли</h2>
       <p>Семь красных ищут трёх чёрных. Днём у каждого есть минута, чтобы высказать подозрения и убедить других игроков. Затем весь стол голосует.</p>
       <p>Ночью мафия выбирает цель, Шериф ищет мафию, а Дон пытается вычислить Шерифа.</p>
       <a class="textlink" href="#lessons">Разобраться в ролях</a>
-    </div>
-    <div class="photo role"><img src="media/role.webp" width="1672" height="941" loading="lazy" alt="Игрок узнаёт свою роль по красной карте судьи. Постановочная сцена."></div>
+    </div></div>
   </section>
   <section class="wrap pad faq">
-    <h2>Перед визитом</h2>
+    <div class="still-life">
+      <h2>Перед визитом</h2>
+      <img src="media/objects.webp" loading="lazy" alt="Номер места и игровая маска">
+      <span class="autograph">До встречи за столом!</span>
+    </div>
     <div class="questions">
       <details open><summary>Как одеться?</summary><p>Выбирайте то, в чём Вам удобно. Дресс-кода и фейс-контроля нет. Фотографии на сайте постановочные.</p></details>
       <details><summary>Нужен ли аккаунт?</summary><p>Нет, даже если Вы уже играли. Для гостевой записи нужны игровой ник, имя для обращения, время приезда и ухода.</p></details>
@@ -104,27 +130,9 @@
       <details><summary>А если я не хочу попадать в кадр?</summary><p>До начала игры спросите администратора, планируется ли съёмка, и предупредите, если не хотите участвовать.</p></details>
     </div>
   </section>
-  <section id="tournaments" class="sports">
-   <div class="wrap pad">
-    <div class="eyebrow">Спортивная мафия</div>
-    <h2>Турниры клуба</h2>
-    <div class="sport-layout">
-     <div class="sport-image"><img src="media/objects.webp" loading="lazy" width="1536" height="1024" alt="Игровая маска и номер второго игрока"></div>
-     <div class="sport-list">
-     <details open><summary>Капитанский стол</summary><p>Десять отборочных серий, по пять игр за одним столом. Капитан приглашает участников, организатор утверждает состав. Десять финалистов играют ещё пять игр.</p><a class="textlink" href="#cup">Как попасть в финал</a></details>
-     <details><summary>Миникап</summary><p>Десять игроков, один стол и серия из пяти, шести или семи игр за один день. Перед началом турнира организатор проверяет оплату. Результаты всех игр входят в общий зачёт.</p><a class="textlink" href="#results">Пример результатов</a></details>
-     <details><summary>Лига клубов · архив 2025</summary><p>Весной 2025 года регламент московского отбора предусматривал десять серий. В итоговый зачёт входили игроки, сыгравшие не менее четырёх серий. Победителями становились участники с двумя лучшими результатами по сумме баллов.</p></details>
-     </div>
-    </div>
-    <div class="achievement"><span class="eyebrow">Декабрь 2026</span><p>AlyaMozg из ShowTime стала чемпионкой России и лучшим Доном турнира.</p><a href="https://t.me/mafshow/8914" target="_blank" rel="noopener noreferrer" class="textlink">Новость клуба</a></div>
-   </div>
-  </section>
-  <section class="split community">
-    <div class="copy"><div class="eyebrow">Резиденты ShowTime</div>
-    <h2>После игры<br>спор продолжается</h2><p>Почему Шериф промолчал? В какой момент Вы поверили Дону? Обсудите свои версии после игры. Здесь принято спорить о решениях, уважать соперника и помогать тем, кто только учится.</p>
-    <a class="textlink" href="#residents">О сообществе</a></div>
-    <div class="photo after"><div class="tile"></div></div>
-  </section>
+  <aside class="bulletin wrap" aria-label="Новость клуба">
+   <a href="#news"><span class="kicker">Новости клуба</span><strong>AlyaMozg из ShowTime стала чемпионкой России</strong><span class="read-news">Все новости <svg class="icon"><use href="#next"/></svg></span></a>
+  </aside>
  </div>
  <div id="view" hidden></div>
 </main>
