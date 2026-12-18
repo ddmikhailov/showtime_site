@@ -1,0 +1,11 @@
+require('../model.js')
+const a=require('node:assert/strict'),s=ShowTime,e=s.nextGames()[0],n=s.seed(e),ids=s.team(n).map(p=>p.id),before=structuredClone(n)
+a.equal(ids.length,10);a.deepEqual(ids.slice(0,3),['p0','p1','p2'])
+a.throws(()=>s.assign(n,ids.slice(1)));a.throws(()=>s.assign(n,ids.map(()=>'p0')))
+s.assign(n,ids);s.match(n,'start');s.match(n,'undo');a.deepEqual(n,before)
+s.assign(n,ids);s.match(n,'start');s.match(n,'stop')
+let p=n.players[0];a.equal(s.allowed(p),false);s.change(p,'manual');a.equal(s.allowed(p),true)
+s.change(p,'break');s.change(p,'return',999);a.equal(p.waitAt,999)
+a.equal(s.checkTime(e,'20:00','00:30'),null);a.ok(s.checkTime(e,'20:00','19:30'))
+console.log('model pass')
+
