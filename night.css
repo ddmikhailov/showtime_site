@@ -259,3 +259,56 @@ a.detail:hover strong,.rolling:hover strong{color:#ffbc83}
  #book-now a{min-height:54px}
  .bar{padding-block:22px}
 }
+
+/* Role gallery. Each matrix projects a different card from the original club photo. */
+.role-card.citizen{--rectify:matrix3d(3.5765003514,1.8178699987,0,0.0006070135,-1.1689728775,5.4849525824,0,0.0025948337,0,0,1,0,-1496.7027735318,-4025.2343159884,0,1)}
+.role-card.sheriff{--rectify:matrix3d(1.5866619285,0.0591750558,0,-0.0001149307,-0.0977564221,2.5445274015,0,0.0005068382,0,0,1,0,-794.7371527775,-778.802910024,0,1)}
+.role-card.don{--rectify:matrix3d(1.6336098316,0,0,-0.0000332937,-0.0902546868,2.6491160814,0,0.000360174,0,0,1,0,-810.8390810233,-127.1575719094,0,1)}
+.role-card.mafia{--rectify:matrix3d(1.5777019871,-0.5003099952,0,-0.0000530314,0.4963556813,2.5015499759,0,0.0003934925,0,0,1,0,-1193.487235739,256.158717537,0,1)}
+.role-room{position:relative;isolation:isolate;text-align:center;padding:clamp(35px,5vh,72px) 0 4vw;margin-top:3vw}
+.role-room:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#1208094d,#2e0c0577,#1208094d),url(media/club.webp) center 39%/cover;filter:blur(10px) brightness(.53);mask-image:linear-gradient(transparent,#000 27%,#000 55%,transparent 90%)}
+#role-title{font-size:clamp(2.4rem,4vw,4.75rem);margin:0 0 3.8vh}
+.role-table{position:relative;isolation:isolate;--w:clamp(229px,min(20vw,29vh),348px)}
+.role-table:before{content:"";position:absolute;z-index:-1;width:calc(var(--w)*4.45);height:31%;left:50%;bottom:3%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#230d09 12%,#541813aa 51%,#200e0c 72%);box-shadow:0 1px 1px #ffcd8b99,0 6px 16px #ee422430,0 24px 24px #0b0504b3,inset 0 -7px 21px #ce7b5036}
+.deck{position:relative;isolation:isolate;height:calc(var(--w)*1.57);touch-action:pan-y pinch-zoom;user-select:none}
+.role-card{position:absolute;left:50%;top:0;width:var(--w);height:100%;margin-left:calc(var(--w)*-.5);padding:0;border:0;background:transparent;color:#fff0d9;cursor:pointer;container-type:inline-size;transform:translateX(var(--x)) perspective(950px) rotateY(var(--yaw)) scale(var(--size));transition:transform .65s cubic-bezier(.22,.7,.21,1),filter .4s;filter:brightness(var(--light)) drop-shadow(0 18px 14px #070403a6);border-radius:6% / 4%;--size:1;--light:1}
+.role-card[data-place="0"]{--x:-148%;--yaw:39deg;--size:.85;--light:.8}
+.role-card[data-place="1"]{--x:-55%;--yaw:10deg}
+.role-card[data-place="2"]{--x:55%;--yaw:-10deg}
+.role-card[data-place="3"]{--x:148%;--yaw:-39deg;--size:.85;--light:.8}
+.role-card:hover,.role-card:focus-visible{--light:1.08}
+.role-card.behind{z-index:-1;animation:pass .64s ease}
+.role-card[aria-expanded=true]{--yaw:0deg;z-index:3}
+.role-room:focus{outline:none}
+.role-card .portrait{transform:scale(var(--fit)) scaleY(.86);mask-image:linear-gradient(black 50%,transparent 77%)}
+.role-caption:before{content:"";width:24%;height:1px;margin-bottom:6cqw;background:linear-gradient(90deg,transparent,#ffcd96,transparent)}
+@keyframes pass{40%,60%{opacity:0;scale:.63}}
+.role-face,.role-back{position:absolute;inset:0;overflow:hidden;border-radius:inherit;backface-visibility:hidden;transition:transform .68s cubic-bezier(.23,.64,.26,1);background:#180f0d;transform:perspective(900px) rotateY(0deg)}
+.role-face:after,.role-back:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #f4c996a6,inset 0 0 30px #12080577;pointer-events:none}
+.portrait{position:absolute;left:0;top:0;width:256px;height:400px;transform-origin:0 0;transform:scale(var(--fit));filter:sepia(.26) saturate(.87) contrast(1.09)}
+.portrait:before{content:"";display:block;width:1280px;height:853px;background:url(media/club-deck.webp);transform-origin:0 0;transform:var(--rectify)}
+.role-caption{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 5% 13%;background:linear-gradient(transparent 30%,#170d0955 49%,#180e0c 74%,#0f0808),radial-gradient(ellipse at 50% 35%,transparent 20%,#2c150bc9)}
+.role-card small{font:550 4.7cqw/1.4 "Golos Text",sans-serif;text-transform:uppercase;letter-spacing:.105em;color:#ffab92}
+.role-card:is(.don,.mafia) small{color:#e8c99e}
+.role-card strong{font:400 11cqw/1.05 "Yeseva One",serif;text-transform:uppercase;display:block;margin-top:4cqw}
+.citizen strong{font-size:8.6cqw}
+.role-back{transform:perspective(900px) rotateY(180deg);background:radial-gradient(ellipse at top,#59251a,#24120e 63%,#100909);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;text-align:center}
+.role-back>span{font:400 6.05cqw/1.42 "Golos Text",sans-serif;margin:7cqw 0;color:#ffead6}
+.role-back em{font:500 5.2cqw "Golos Text",sans-serif;color:#f5c084;text-decoration:underline;text-underline-offset:4px}
+.role-card[aria-expanded=true] .role-face{transform:perspective(900px) rotateY(-180deg)}
+.role-card[aria-expanded=true] .role-back{transform:perspective(900px) rotateY(0)}
+.turns{position:relative;margin:3.4vh auto 0;display:flex;align-items:center;gap:22px;border:1px solid #d5ab8059;border-radius:50px;background:#1a110edb;width:max-content;padding:5px;color:#f5d6af;font-size:15px;box-shadow:0 8px 26px #0b0505}
+.turns button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffddad0c;border:1px solid #fed19f4f;color:inherit;cursor:pointer}
+.turns button:hover{background:#983628}
+.turns button:first-child svg{transform:rotate(180deg)}
+.role-copy{max-width:780px;margin:4vh auto 0;color:#eadacb;font-size:clamp(17px,1.26vw,21px);line-height:1.55}
+.role-copy p+p{margin:8px 0 15px}
+@media(max-width:940px){.role-table{--w:clamp(220px,24vw,240px)}}
+@media(max-width:700px){
+ .role-card[data-place="0"]{--x:-92%;--yaw:50deg;--size:.75}
+ .role-card[data-place="1"]{--x:0%;--yaw:0deg;z-index:2}
+ .role-card[data-place="2"]{--x:92%;--yaw:-50deg;--size:.75}
+ .role-card[data-place="3"]{visibility:hidden}
+ .role-table{--w:min(68vw,285px)}
+}
+@media(prefers-reduced-motion:reduce){.role-card,.role-back,.role-face{animation:none!important;transition:none!important}}

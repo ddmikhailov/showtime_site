@@ -79,9 +79,25 @@ const {createSite}=require("../server.cjs");
     }
     await observer.goto(url);
     await observer.evaluate(()=>document.fonts.ready);
-    const type=await observer.evaluate(()=>["#poster-title",".bill p",".lettering span","footer"].map(selector=>
+    const type=await observer.evaluate(()=>["#poster-title",".intro-link",".lettering span","footer"].map(selector=>
       getComputedStyle(document.querySelector(selector)).fontFamily.split(",")[0].replaceAll('"',"")));
     assert.deepEqual(type,["Yeseva One","Golos Text","Marck Script","Onest"]);
+    assert(!(await observer.innerText(".bill")).includes("Десять игроков"));
+    await observer.click('#nav a[href="#about"]');
+    await observer.waitForURL(url+"#about");
+    assert.equal(await observer.locator(".role-card").count(),4);
+    await observer.click(".turns button:last-child");
+    assert.equal(await observer.getAttribute(".mafia.role-card","data-place"),"2");
+    for(const role of ["mafia","citizen","don","sheriff"]){
+      const card=observer.locator(".role-card."+role);
+      await card.click();
+      assert.equal(await card.getAttribute("aria-expanded"),"true");
+      assert.equal(await observer.locator(".role-card[aria-expanded=true]").count(),1);
+      assert(await card.locator(".role-back").evaluate(el=>el.scrollHeight<=el.clientHeight));
+      await card.click();
+      assert.equal(await card.getAttribute("aria-expanded"),"false");
+    }
+    await observer.goto(url);
     assert.equal(await observer.locator("#home .editorial").count(),0);
     const question=observer.locator(".faq details").nth(1);
     await question.locator("summary").click();

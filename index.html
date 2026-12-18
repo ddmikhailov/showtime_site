@@ -70,7 +70,6 @@
     <div class="bill">
      <div class="kicker">Клуб спортивной мафии</div>
      <div class="lettering"><h1 id="poster-title">Мафия</h1><span>в Москве</span></div>
-     <p>Десять игроков. У каждого своя версия.<br>Кому поверите вы?</p>
      <div class="hero-actions"><span id="book-now"><a href="#schedule" class="btn">Записаться</a></span>
       <a href="#first" class="intro-link"><svg class="icon"><use href="#cards"/></svg>Первый визит</a>
      </div>
@@ -106,14 +105,21 @@
       <a class="textlink" href="#visits">Мои визиты</a>
     </div>
   </section>
-  <section id="about" class="story rules">
-    <div class="shot"><img src="media/role.webp" width="1672" height="941" loading="lazy" alt="Игрок узнаёт свою роль по красной карте судьи"></div>
-    <div class="wrap"><div class="narrative">
-      <h2>Тайные роли</h2>
+  <section id="about" class="role-room" aria-labelledby="role-title">
+    <h2 id="role-title">Тайные роли</h2>
+    <div class="role-table">
+      <div class="deck" role="group" aria-label="Игровые карты"></div>
+      <div class="turns">
+        <button type="button" aria-label="Предыдущая роль"><svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+        <span>Нажмите на карту</span>
+        <button type="button" aria-label="Следующая роль"><svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+    </div>
+    <div class="wrap role-copy">
       <p>Семь красных ищут трёх чёрных. Днём у каждого есть минута, чтобы высказать подозрения и убедить других игроков. Затем весь стол голосует.</p>
       <p>Ночью мафия выбирает цель, Шериф ищет мафию, а Дон пытается вычислить Шерифа.</p>
       <a class="textlink" href="#lessons">Разобраться в ролях</a>
-    </div></div>
+    </div>
   </section>
   <section class="wrap pad faq">
     <div class="still-life">

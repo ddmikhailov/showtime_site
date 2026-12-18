@@ -131,6 +131,7 @@ function playback(){
   }
 }
 function setupLobby(){
+  setupDeck();
   $(".previous").onclick=()=>frame(currentFrame-1);
   $(".following").onclick=()=>frame(currentFrame+1);
   $(".still").onclick=()=>{paused=!paused;playback()};
@@ -171,4 +172,84 @@ function setupLobby(){
     window.addEventListener("pageshow",updateStream);
     updateStream();
   }
+}
+
+function setupDeck(){
+  const deck=$(".deck"), controls=$$(".turns button");
+  const roles=[
+    ["citizen","Мирный житель","Красные · 6 игроков","Ночью вы спите. Днём сравнивайте речи и голоса игроков. Кто сменил версию после голосования? Задавайте вопросы и помогите городу найти всех троих чёрных."],
+    ["sheriff","Шериф","Красные · 1 игрок","Каждую ночь вы проверяете одного игрока и узнаёте его цвет. Днём решите, когда раскрыться и кому доверить проверки. Ваша цель — вывести из игры всех чёрных."],
+    ["don","Дон","Чёрные · 1 игрок","В первую ночь согласуйте с мафией порядок выстрелов. Затем каждую ночь вы можете узнать, Шериф ли выбранный игрок. Днём защищайте команду, не выдавая себя."],
+    ["mafia","Мафия","Чёрные · 2 игрока","В первую ночь вы узнаёте союзников и договариваетесь с Доном о целях. Для успешного выстрела все чёрные должны выбрать одного игрока. Сравняйтесь числом с красными, чтобы победить."]
+  ];
+  const cards=roles.map(([id,title,team,copy],i)=>{
+    const card=document.createElement("button");
+    card.type="button";
+    card.className="role-card "+id;
+    card.dataset.place=i;
+    card.innerHTML=`<span class="role-face"><span class="portrait"></span><span class="role-caption"><small>${team}</small><strong>${title}</strong></span></span>
+      <span class="role-back"><small>${team}</small><strong>${title}</strong><span>${copy}</span><em>Вернуть карту</em></span>`;
+    card.onclick=()=>{
+      if(dragged)return;
+      const open=card.getAttribute("aria-expanded")!=="true";
+      const pos=Number(card.dataset.place);
+      if(pos===0||pos===3||(pos===2&&matchMedia("(max-width:700px)").matches))rotate(pos===0?-1:1);
+      cards.forEach((c,j)=>flip(j,c===card&&open));
+    };
+    deck.append(card);
+    return card;
+  });
+  function flip(i,open){
+    const c=cards[i], [,title,team,copy]=roles[i];
+    c.setAttribute("aria-expanded",String(open));
+    c.setAttribute("aria-label",open?`${title}. ${team}. ${copy} Вернуть карту`:`${title}. ${team}. Перевернуть карту`);
+  }
+  cards.forEach((_,i)=>flip(i,false));
+  new ResizeObserver(([entry])=>{
+    if(entry.contentRect.width)deck.style.setProperty("--fit",entry.contentRect.width/256);
+  }).observe(cards[0]);
+  function rotate(step){
+    cards.forEach((c,i)=>{
+      flip(i,false);
+      const next=Number(c.dataset.place)-step;
+      c.classList.toggle("behind",next<0||next>3);
+      c.dataset.place=(next+4)%4;
+    });
+  }
+  controls.forEach((b,i)=>b.onclick=()=>rotate(i?1:-1));
+  $(".role-table").addEventListener("keydown",ev=>{
+    if(ev.key==="Escape")cards.forEach((_,i)=>flip(i,false));
+    if(["ArrowLeft","ArrowRight"].includes(ev.key)){
+      ev.preventDefault();
+      const direction=ev.key==="ArrowLeft"?-1:1;
+      rotate(direction);
+      if(deck.contains(ev.target))cards.find(c=>Number(c.dataset.place)===(direction===1?2:1)).focus({preventScroll:true});
+    }
+  });
+  let start=null,dragged=false;
+  deck.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    start=e.clientX;dragged=false;
+  };
+  deck.onpointermove=e=>{
+    if(start===null||!e.isPrimary)return;
+    if(Math.abs(e.clientX-start)>12)deck.setPointerCapture(e.pointerId);
+  };
+  deck.onpointerup=e=>{
+    if(start===null||!e.isPrimary)return;
+    const dx=e.clientX-start;
+    start=null;
+    if(Math.abs(dx)>38){
+      dragged=true;rotate(dx<0?1:-1);
+      setTimeout(()=>{dragged=false},0);
+    }
+  };
+  deck.onpointercancel=()=>{start=null};
+  let lastWheel=0;
+  deck.addEventListener("wheel",e=>{
+    if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||e.ctrlKey)return;
+    e.preventDefault();
+    if(performance.now()-lastWheel>350)rotate(Math.sign(e.deltaX));
+    lastWheel=performance.now();
+  },{passive:false});
 }
