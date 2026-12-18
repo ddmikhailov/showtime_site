@@ -16,6 +16,7 @@ test("Arrival list shares only public fields and respects browser ownership",asy
   await once(site,"listening");
   t.after(()=>site.close());
   const base="http://127.0.0.1:"+site.address().port;
+  assert.deepEqual(await (await fetch(base+"/healthz")).json(),{status:"ok"});
   const session=async()=> (await fetch(base)).headers.get("set-cookie").split(";")[0];
   const a=await session(),b=await session();
   const day=ShowTime.nextGames()[0];

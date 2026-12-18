@@ -1,0 +1,15 @@
+name: showtime
+services:
+  web:
+    build: .
+    image: showtime-site:local
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - ./.local:/app/.local
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

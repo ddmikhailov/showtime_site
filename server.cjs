@@ -69,6 +69,10 @@ function createSite(filename){
     const route=req.url.split("?")[0].replace(/\/$/,"")||"/";
     const owner=req.headers.cookie?.match(/(?:^|; *)showtime_id=([\da-f-]+)/)?.[1];
     try{
+      if(route==="/healthz"&&req.method==="GET"){
+        db.prepare("SELECT 1 FROM arrivals LIMIT 1").get();
+        return json(200,{status:"ok"});
+      }
       if(route==="/api/arrivals"){
         if(req.method==="GET"){
           res.writeHead(200,{"Content-Type":"text/event-stream","Connection":"keep-alive"});
@@ -140,5 +144,10 @@ if(require.main===module){
     console.error(error.message);
     process.exitCode=1;
   });
-  site.listen(port,"127.0.0.1",()=>ready(site.address().port));
+  const bind=process.env.SHOWTIME_BIND==="0.0.0.0"?"0.0.0.0":"127.0.0.1";
+  site.listen(port,bind,()=>ready(site.address().port));
+  process.once("SIGTERM",()=>{
+    site.close();
+    site.closeAllConnections();
+  });
 }

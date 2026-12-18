@@ -5,11 +5,14 @@ const assert=require("node:assert/strict");
 const {createSite}=require("../server.cjs");
 
 (async()=>{
-  const site=createSite(":memory:").listen(0,"127.0.0.1");
-  await once(site,"listening");
-  const url="http://127.0.0.1:"+site.address().port+"/";
-  let browser;
+  const docker=process.argv.includes("--docker");
+  const site=docker?null:createSite(":memory:").listen(0,"127.0.0.1");
+  if(site)await once(site,"listening");
+  const url="http://127.0.0.1:"+(docker?8766:site.address().port)+"/";
+  const nick=docker?"Тест"+Date.now().toString().slice(-8):"Артист";
+  let browser,guest;
   try {
+    if(docker)assert.deepEqual(await (await fetch(url+"healthz")).json(),{status:"ok"});
     browser=await chromium.launch({channel:"chrome"});
     const errors=[];
     const page=async()=>{
@@ -21,20 +24,22 @@ const {createSite}=require("../server.cjs");
       await tab.waitForFunction(()=>document.querySelector("#headcount")?.textContent.includes("Демо"));
       return tab;
     };
-    const observer=await page(), guest=await page();
+    const observer=await page();
+    guest=await page();
+    const row=observer.locator("#roster-list .pair").filter({hasText:nick});
     await observer.click(".rolling");
     const count=await observer.locator("#roster-list .pair").count();
     for(const mode of ["first","played"]){
       await guest.goto(url);
       await guest.click("#book-now a");
       await guest.click('#view a[href$="/'+mode+'"]');
-      await guest.fill('[name=nick]',"Артист");
+      await guest.fill('[name=nick]',nick);
       await guest.fill('[name=name]',"СкрытоеИмя");
       await guest.fill('[name=arrive]',"21:45");
       await guest.fill('[name=leave]',"00:30");
       await guest.click('#signup button[type=submit]');
       await guest.waitForURL(/#visit\//);
-      await observer.waitForSelector('#roster-list .pair:has-text("Артист"):has-text("21:45")');
+      await row.filter({hasText:"21:45"}).waitFor();
       assert.equal(await observer.locator("#roster-list .pair").count(),count+1);
       assert(!(await observer.innerText("#roster-list")).includes("СкрытоеИмя"));
       await guest.reload();
@@ -42,7 +47,7 @@ const {createSite}=require("../server.cjs");
       await guest.fill('[name=arrive]',"00:10");
       await guest.click('#signup button[type=submit]');
       await guest.waitForURL(/#visit\//);
-      await observer.waitForSelector('#roster-list .pair:has-text("Артист"):has-text("00:10 (+1)")');
+      await row.filter({hasText:"00:10 (+1)"}).waitFor();
       if(mode==="played"){
         await guest.click('a[href^="#pay/"]');
         await guest.click('[data-do=demo-profile]');
@@ -55,7 +60,7 @@ const {createSite}=require("../server.cjs");
       await guest.click('[data-do=cancelAsk]');
       await guest.click('[data-do=cancel]');
       await guest.waitForSelector('#view h1:text("Запись отменена")');
-      await observer.waitForSelector('#roster-list .pair:has-text("Артист")',{state:"detached"});
+      await row.waitFor({state:"detached"});
       assert.equal(await observer.locator("#roster-list .pair").count(),count);
     }
     await observer.keyboard.press("Escape");
@@ -95,5 +100,13 @@ const {createSite}=require("../server.cjs");
     assert.equal(await guest.getAttribute(".still","aria-pressed"),"true");
     assert.deepEqual(errors,[]);
     console.log("OK: live roster, edit, cancel, payment, navigation, headings, motion and date-specific lists");
-  }finally{await browser?.close();site.close();site.closeAllConnections()}
+  }finally{
+    // The test uses an isolated, temporary browser context, including its own cookie.
+    if(docker&&guest)await guest.request.post(url+"api/arrivals",{
+      headers:{Origin:new URL(url).origin},data:{action:"clear"},timeout:4000
+    }).catch(error=>console.warn("Test session cleanup:",error.message));
+    await browser?.close();
+    site?.close();
+    site?.closeAllConnections();
+  }
 })().catch(err=>{console.error(err);process.exitCode=1});
